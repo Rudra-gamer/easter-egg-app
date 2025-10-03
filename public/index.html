@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enter User</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="card">
+    <h1>Enter User ID or Name</h1>
+    <input type="text" id="userInput" placeholder="e.g. 7 or virat">
+    <button id="goBtn">Go</button>
+  </div>
+
+  <div class="card" style="margin-top: 30px;">
+    <h1>Add New Easter Egg User</h1>
+    <input type="text" id="newUserId" placeholder="User ID or Name">
+    <input type="text" id="newUserTitle" placeholder="Special Title">
+    <button id="addBtn">Add User</button>
+    <p id="addMessage" style="margin-top:10px;"></p>
+  </div>
+  <div class="card" style="margin-top: 30px;">
+  <h1>Live Easter Egg Users</h1>
+  <ul id="userList"></ul>
+</div>
+
+
+  <script>
+    // Redirect existing user
+    const input = document.getElementById('userInput');
+    const goBtn = document.getElementById('goBtn');
+
+    goBtn.addEventListener('click', () => {
+      const user = input.value.trim();
+      if (user) window.location.href = `details.html?user=${encodeURIComponent(user)}`;
+      else alert('Please enter a user ID or name!');
+    });
+
+    input.addEventListener('keypress', e => { if (e.key === 'Enter') goBtn.click(); });
+
+    // Add new user
+    const addBtn = document.getElementById('addBtn');
+    const newUserId = document.getElementById('newUserId');
+    const newUserTitle = document.getElementById('newUserTitle');
+    const addMessage = document.getElementById('addMessage');
+
+    addBtn.addEventListener('click', () => {
+      const id = newUserId.value.trim();
+      const title = newUserTitle.value.trim();
+
+      if (!id || !title) {
+        addMessage.innerText = 'Please fill both fields!';
+        addMessage.style.color = 'red';
+        return;
+      }
+
+      fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: id, title: title })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.error) {
+          addMessage.innerText = data.error;
+          addMessage.style.color = 'red';
+        } else {
+          addMessage.innerText = `User "${id}" added successfully! ✅`;
+          addMessage.style.color = 'green';
+          newUserId.value = '';
+          newUserTitle.value = '';
+        }
+      })
+      .catch(err => {
+        addMessage.innerText = 'Error adding user!';
+        addMessage.style.color = 'red';
+      });
+      const userList = document.getElementById('userList');
+
+// Function to fetch and display all users
+const specialUsers = {
+  '7': 'thala',
+  '18': 'king',
+  '45': 'hitman',
+  '23': 'legend',
+  'dhoni': 'king',
+  'virat': 'king',
+  'rohit': 'hitman',
+  'sachin': 'legend',
+  'abd': 'default',
+  'jadeja': 'default',
+  'bumrah': 'hitman',
+  'warner': 'hitman',
+  'smith': 'legend',
+  'rudra': 'default'
+};
+
+function loadUsers() {
+  fetch('/api/users')
+    .then(res => res.json())
+    .then(data => {
+      userList.innerHTML = '';
+      data.forEach(user => {
+        const li = document.createElement('li');
+        li.innerText = `${user.userId} — ${user.title}`;
+
+        // Add badge for special users
+        const type = specialUsers[user.userId.toLowerCase()] || 'default';
+        const span = document.createElement('span');
+        span.className = `badge ${type}`;
+        span.innerText = type.charAt(0).toUpperCase() + type.slice(1);
+
+        li.appendChild(span);
+        userList.appendChild(li);
+      });
+    })
+    .catch(err => {
+      userList.innerHTML = '<li>Error loading users</li>';
+    });
+}
+
+
+// Initial load
+loadUsers();
+
+// Update list when a new user is added
+addBtn.addEventListener('click', () => {
+  const id = newUserId.value.trim();
+  const title = newUserTitle.value.trim();
+
+  if (!id || !title) return;
+
+  fetch('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: id, title: title })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (!data.error) loadUsers(); // refresh list
+  });
+});
+
+    });
+  </script>
+</body>
+</html>
